@@ -1,0 +1,328 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  createProduct,
+  deleteProduct,
+  getAdminOrders,
+  getAdminSession,
+  getProducts,
+  loginAdmin,
+  logoutAdmin,
+  updateProduct,
+} from "../api";
+
+const EMPTY_PRODUCT = {
+  name: "",
+  price: "",
+  category: "",
+  stockQuantity: "",
+  image: "",
+};
+
+function AdminPage({ onProductsChanged, onExit }) {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadAdminData = useCallback(async () => {
+    const [nextProducts, nextOrders] = await Promise.all([getProducts(), getAdminOrders()]);
+    setProducts(nextProducts);
+    setOrders(nextOrders);
+    onProductsChanged();
+  }, [onProductsChanged]);
+
+  useEffect(() => {
+    getAdminSession()
+      .then(async ({ authenticated: hasSession }) => {
+        setAuthenticated(hasSession);
+        if (hasSession) {
+          await loadAdminData();
+        }
+      })
+      .catch((requestError) => setError(requestError.message))
+      .finally(() => setCheckingSession(false));
+  }, [loadAdminData]);
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+
+    try {
+      await loginAdmin(email, password);
+      setAuthenticated(true);
+      setPassword("");
+      await loadAdminData();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    setBusy(true);
+    setError("");
+    try {
+      await logoutAdmin();
+      setAuthenticated(false);
+      setProducts([]);
+      setOrders([]);
+      setProductForm(EMPTY_PRODUCT);
+      setEditingProductId(null);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleProductSubmit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const product = {
+      ...productForm,
+      price: Number(productForm.price),
+      stockQuantity: Number(productForm.stockQuantity),
+    };
+
+    try {
+      if (editingProductId) {
+        await updateProduct(editingProductId, product);
+      } else {
+        await createProduct(product);
+      }
+      setProductForm(EMPTY_PRODUCT);
+      setEditingProductId(null);
+      await loadAdminData();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startEditing(product) {
+    setEditingProductId(product.id);
+    setProductForm({
+      name: product.name,
+      price: String(product.price),
+      category: product.category,
+      stockQuantity: String(product.stockQuantity),
+      image: product.image,
+    });
+  }
+
+  async function handleDelete(product) {
+    if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    try {
+      await deleteProduct(product.id);
+      if (editingProductId === product.id) {
+        setEditingProductId(null);
+        setProductForm(EMPTY_PRODUCT);
+      }
+      await loadAdminData();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (checkingSession) {
+    return <main className="store-page"><p role="status">Checking admin session…</p></main>;
+  }
+
+  if (!authenticated) {
+    return (
+      <main className="store-page admin-page">
+        <h1>Admin login</h1>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <form className="checkout-form admin-login-form" onSubmit={handleLogin}>
+          <label>
+            Admin email
+            <input
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </label>
+          <button className="primary-button" type="submit" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+          <button className="text-button" type="button" onClick={onExit}>Back to store</button>
+        </form>
+      </main>
+    );
+  }
+
+  return (
+    <main className="store-page admin-page">
+      <div className="admin-heading">
+        <h1>Store administration</h1>
+        <div>
+          <button className="text-button" type="button" onClick={onExit}>View store</button>
+          <button className="text-button" type="button" onClick={handleLogout} disabled={busy}>Log out</button>
+        </div>
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+
+      <section className="admin-section">
+        <h2>{editingProductId ? "Edit product" : "Add a product"}</h2>
+        <form className="admin-product-form" onSubmit={handleProductSubmit}>
+          <label>
+            Product name
+            <input
+              value={productForm.name}
+              onChange={(event) => setProductForm({ ...productForm, name: event.target.value })}
+              maxLength="120"
+              required
+            />
+          </label>
+          <label>
+            Price (NGN)
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={productForm.price}
+              onChange={(event) => setProductForm({ ...productForm, price: event.target.value })}
+              required
+            />
+          </label>
+          <label>
+            Category
+            <input
+              value={productForm.category}
+              onChange={(event) => setProductForm({ ...productForm, category: event.target.value })}
+              maxLength="80"
+              required
+            />
+          </label>
+          <label>
+            Stock quantity
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={productForm.stockQuantity}
+              onChange={(event) => setProductForm({ ...productForm, stockQuantity: event.target.value })}
+              required
+            />
+          </label>
+          <label className="admin-image-field">
+            Image path or HTTPS URL
+            <input
+              type="text"
+              value={productForm.image}
+              onChange={(event) => setProductForm({ ...productForm, image: event.target.value })}
+              placeholder="/images/products/item.png"
+              maxLength="500"
+              required
+            />
+          </label>
+          <div className="admin-form-actions">
+            <button className="primary-button" type="submit" disabled={busy}>
+              {busy ? "Saving…" : editingProductId ? "Save changes" : "Add product"}
+            </button>
+            {editingProductId && (
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => {
+                  setEditingProductId(null);
+                  setProductForm(EMPTY_PRODUCT);
+                }}
+              >
+                Cancel edit
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <section className="admin-section">
+        <h2>Products ({products.length})</h2>
+        {products.length === 0 ? (
+          <p>No products found.</p>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                {products.map((product) => (
+                  <tr key={product.id}>
+                    <td>{product.name}</td>
+                    <td>{product.category}</td>
+                    <td>₦{product.price.toLocaleString("en-NG")}</td>
+                    <td>{product.stockQuantity}</td>
+                    <td className="admin-row-actions">
+                      <button className="text-button" type="button" onClick={() => startEditing(product)}>Edit</button>
+                      <button className="text-button remove-button" type="button" onClick={() => handleDelete(product)} disabled={busy}>Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="admin-section">
+        <h2>Customer orders ({orders.length})</h2>
+        {orders.length === 0 ? (
+          <p>No customer orders yet.</p>
+        ) : (
+          <div className="admin-orders">
+            {orders.map((order) => (
+              <article className="admin-order" key={order.id}>
+                <div className="admin-order-heading">
+                  <h3>{order.reference}</h3>
+                  <span>{order.status} · {new Date(order.placedAt).toLocaleString()}</span>
+                </div>
+                <p><strong>{order.customer.fullName}</strong> · {order.customer.email} · {order.customer.phone}</p>
+                <p>{order.customer.address}, {order.customer.city}, {order.customer.state}</p>
+                <ul>
+                  {order.items.map((item) => (
+                    <li key={`${order.id}-${item.id}`}>
+                      {item.name} × {item.quantity} — ₦{(item.price * item.quantity).toLocaleString("en-NG")}
+                    </li>
+                  ))}
+                </ul>
+                <p className="admin-order-total">Total: ₦{order.total.toLocaleString("en-NG")}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default AdminPage;
