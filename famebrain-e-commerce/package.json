@@ -9,8 +9,10 @@
     "frontend"
   ],
   "scripts": {
+    "dev": "node scripts/dev.js",
     "build": "npm run build --workspace frontend",
-    "lint": "npm run lint --workspace frontend"
+    "lint": "npm run lint --workspace frontend",
+    "test": "vitest run backend/src"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -24,5 +26,12 @@
     "mongoose": "^8.19.1",
     "multer": "^2.0.2",
     "nodemailer": "^10.6.2"
+  },
+  "devDependencies": {
+    "@vitejs/devtools": "^0.8.3",
+    "@vitejs/devtools-rolldown": "^0.8.3",
+    "@vitejs/devtools-vite": "^0.8.3",
+    "vite": "^8.4.0",
+    "vitest": "latest"
   }
 }

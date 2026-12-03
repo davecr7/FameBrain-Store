@@ -23,6 +23,8 @@ On an empty database, the API creates the bootstrap admin and inserts the initia
 
 The Vite development server proxies `/api` requests to `http://127.0.0.1:3001`. `CLIENT_ORIGIN` is a comma-separated allowlist of exact origins; the sample allows both common local Vite addresses. In production, restrict it to the deployed frontend origin.
 
+For end-to-end local development, run `npm ci` and then `npm run dev` from the `famebrain-e-commerce` directory. This starts the API on port 3001 and the storefront on port 5173; the API still reads its configuration from `backend/.env`.
+
 ## Vercel deployment
 
 The backend can be deployed as its own Vercel project. When importing the repository, set **Root Directory** to `famebrain-e-commerce/backend`. Vercel discovers `api/[...path].js` as the API function; the existing `src/server.js` remains the local Node server entry point.
