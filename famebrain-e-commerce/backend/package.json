@@ -21,6 +21,8 @@
     "helmet": "^8.1.0",
     "mongoose": "^8.19.1",
     "multer": "^2.0.2",
-    "nodemailer": "^10.6.2"
+    "nodemailer": "^10.6.2",
+    "nodemon": "^3.1.11",
+    "save": "^2.9.0"
   }
 }

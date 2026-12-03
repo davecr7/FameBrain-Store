@@ -20,6 +20,9 @@ export function getClientOrigins() {
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.origin !== origin) {
       throw new Error("CLIENT_ORIGIN entries must be origins without a path or trailing slash.");
     }
+    if (process.env.NODE_ENV === "production" && parsed.protocol !== "https:") {
+      throw new Error("Production CLIENT_ORIGIN entries must use HTTPS.");
+    }
   }
 
   return origins;

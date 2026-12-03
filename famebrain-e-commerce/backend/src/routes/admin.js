@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import Admin from "../models/Admin.js";
+import MongoRateLimitStore from "../middleware/mongoRateLimitStore.js";
 import { requireAdmin, requireSameOrigin } from "../middleware/adminAuth.js";
 import { HttpError } from "../lib/validation.js";
 
@@ -12,6 +13,7 @@ const loginLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many login attempts. Try again later." },
+  store: new MongoRateLimitStore("admin-login"),
 });
 
 router.get("/session", (req, res) => {

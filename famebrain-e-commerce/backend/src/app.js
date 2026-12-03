@@ -9,18 +9,23 @@ import adminRoutes from "./routes/admin.js";
 import orderRoutes from "./routes/orders.js";
 import productRoutes from "./routes/products.js";
 import accountRoutes from "./routes/account.js";
+import MongoRateLimitStore from "./middleware/mongoRateLimitStore.js";
 import { HttpError } from "./lib/validation.js";
 import { getClientOrigins } from "./lib/origins.js";
 
 export function createApp() {
   const app = express();
   const clientOrigins = new Set(getClientOrigins());
+  if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+  }
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 300,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many requests. Try again later." },
+    store: new MongoRateLimitStore("api"),
   });
 
   app.disable("x-powered-by");

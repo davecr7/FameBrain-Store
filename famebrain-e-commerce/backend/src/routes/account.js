@@ -6,6 +6,7 @@ import nodemailer from "nodemailer";
 import rateLimit from "express-rate-limit";
 import User from "../models/User.js";
 import Product from "../models/Product.js";
+import MongoRateLimitStore from "../middleware/mongoRateLimitStore.js";
 import { requireSameOrigin, requireUser } from "../middleware/adminAuth.js";
 import { HttpError, readAddressInput, readCartItems } from "../lib/validation.js";
 import { serializeUser } from "../lib/serializers.js";
@@ -17,12 +18,14 @@ const loginLimiter = rateLimit({
   limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  store: new MongoRateLimitStore("account-login"),
 });
 const resetLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  store: new MongoRateLimitStore("account-password-reset"),
 });
 const avatarUpload = multer({
   storage: multer.memoryStorage(),

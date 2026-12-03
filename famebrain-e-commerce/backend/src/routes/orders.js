@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import rateLimit from "express-rate-limit";
+import MongoRateLimitStore from "../middleware/mongoRateLimitStore.js";
 import { requireAdmin, requireSameOrigin } from "../middleware/adminAuth.js";
 import { HttpError, readCustomerInput, readOrderItems } from "../lib/validation.js";
 import { serializeOrder } from "../lib/serializers.js";
@@ -15,6 +16,7 @@ const orderLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many checkout attempts. Try again later." },
+  store: new MongoRateLimitStore("checkout"),
 });
 
 router.post("/", requireSameOrigin, orderLimiter, async (req, res) => {
