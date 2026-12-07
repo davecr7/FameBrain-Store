@@ -1,4 +1,4 @@
-const DEFAULT_CLIENT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173";
+const DEFAULT_CLIENT_ORIGINS = "https://famebrain.vercel.app";
 
 export function getClientOrigins() {
   const origins = (process.env.CLIENT_ORIGIN || DEFAULT_CLIENT_ORIGINS)
