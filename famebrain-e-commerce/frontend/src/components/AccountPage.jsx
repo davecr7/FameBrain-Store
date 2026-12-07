@@ -341,6 +341,9 @@ function AccountPage({
             <button className="primary-button" type="submit" disabled={busy}>
               {busy ? "Please wait…" : mode === "register" ? "Create account" : "Log in"}
             </button>
+            <a className="google-signin-button" href="/api/account/oauth/google">
+              Continue with Google
+            </a>
             {mode === "login" && (
               <button className="text-button" type="button" onClick={() => { setError(""); setMode("forgot"); }}>
                 Forgot password?

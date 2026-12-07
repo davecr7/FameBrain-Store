@@ -45,16 +45,35 @@ function App() {
   const [productsError, setProductsError] = useState("");
   const [catalogOffline, setCatalogOffline] = useState(false);
   const [cart, setCart] = useState([]);
-  const resetToken = new URLSearchParams(window.location.search).get("resetToken");
-  const [view, setView] = useState(() => resetToken ? "account" : "shop");
+  const initialQuery = new URLSearchParams(window.location.search);
+  const resetToken = initialQuery.get("resetToken");
+  const oauthResult = initialQuery.get("oauth");
+  const oauthError = initialQuery.get("oauthError");
+  const [view, setView] = useState(() => resetToken || oauthResult || oauthError ? "account" : "shop");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [order, setOrder] = useState(null);
   const [cartNotification, setCartNotification] = useState("");
   const [account, setAccount] = useState(null);
   const [accountLoaded, setAccountLoaded] = useState(false);
-  const [accountError, setAccountError] = useState("");
+  const [accountError, setAccountError] = useState(() => {
+    if (oauthError === "cancelled") {
+      return "Google sign-in was cancelled.";
+    }
+    return oauthError ? "Google sign-in could not be completed. Please try again." : "";
+  });
   const [cartSyncError, setCartSyncError] = useState("");
+
+  useEffect(() => {
+    if (!oauthResult && !oauthError) {
+      return;
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("oauth");
+    url.searchParams.delete("oauthError");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [oauthError, oauthResult]);
 
   const refreshProducts = useCallback(async () => {
     try {
@@ -73,6 +92,9 @@ function App() {
     getAccountSession()
       .then(async ({ authenticated }) => {
         if (!authenticated) {
+          if (oauthResult && active) {
+            setAccountError("Google sign-in did not establish a session. Please try again.");
+          }
           return;
         }
         const profile = await getAccountProfile();
@@ -95,7 +117,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [oauthResult]);
 
   useEffect(() => {
     if (!account || !accountLoaded) {

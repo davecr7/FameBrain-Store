@@ -1,6 +1,7 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { OAuth2Client } from "google-auth-library";
 import multer from "multer";
 import nodemailer from "nodemailer";
 import rateLimit from "express-rate-limit";
@@ -9,10 +10,13 @@ import Product from "../models/Product.js";
 import MongoRateLimitStore from "../middleware/mongoRateLimitStore.js";
 import { requireSameOrigin, requireUser } from "../middleware/adminAuth.js";
 import { HttpError, readAddressInput, readCartItems } from "../lib/validation.js";
+import { readVerifiedGoogleIdentity } from "../lib/googleIdentity.js";
 import { serializeUser } from "../lib/serializers.js";
-import { getPrimaryClientOrigin } from "../lib/origins.js";
+import { getClientOrigins, getPrimaryClientOrigin } from "../lib/origins.js";
 
 const router = Router();
+const GOOGLE_CALLBACK_PATH = "/api/account/oauth/google/callback";
+const GOOGLE_OAUTH_MAX_AGE_MS = 10 * 60 * 1000;
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -70,6 +74,118 @@ async function regenerateSession(req, user) {
   req.session.userAuthVersion = user.authVersion;
 }
 
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+function getGoogleOAuthConfig() {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL } = process.env;
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_CALLBACK_URL) {
+    return null;
+  }
+
+  let callbackUrl;
+  try {
+    callbackUrl = new URL(GOOGLE_CALLBACK_URL);
+  } catch {
+    throw new HttpError(503, "Google sign-in is not configured correctly.");
+  }
+
+  if (
+    !["http:", "https:"].includes(callbackUrl.protocol) ||
+    (callbackUrl.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(callbackUrl.hostname)) ||
+    callbackUrl.pathname !== GOOGLE_CALLBACK_PATH ||
+    callbackUrl.search ||
+    callbackUrl.hash ||
+    !getClientOrigins().includes(callbackUrl.origin)
+  ) {
+    throw new HttpError(503, "Google sign-in is not configured correctly.");
+  }
+
+  return {
+    clientId: GOOGLE_CLIENT_ID,
+    clientSecret: GOOGLE_CLIENT_SECRET,
+    callbackUrl: callbackUrl.toString(),
+    frontendOrigin: callbackUrl.origin,
+  };
+}
+
+function createGoogleOAuthClient(config) {
+  return new OAuth2Client(config.clientId, config.clientSecret, config.callbackUrl);
+}
+
+function getOAuthResultUrl(origin, result, detail) {
+  const url = new URL("/", origin);
+  if (result === "success") {
+    url.searchParams.set("oauth", "google");
+  } else {
+    url.searchParams.set("oauthError", detail);
+  }
+  return url.toString();
+}
+
+function safeRequestOrigin(req) {
+  try {
+    const origin = new URL(req.get("referer")).origin;
+    if (getClientOrigins().includes(origin)) {
+      return origin;
+    }
+  } catch {
+    return getPrimaryClientOrigin();
+  }
+  return getPrimaryClientOrigin();
+}
+
+function matchesSecret(expected, actual) {
+  if (typeof expected !== "string" || typeof actual !== "string") {
+    return false;
+  }
+
+  const expectedBuffer = Buffer.from(expected);
+  const actualBuffer = Buffer.from(actual);
+  return expectedBuffer.length === actualBuffer.length &&
+    timingSafeEqual(expectedBuffer, actualBuffer);
+}
+
+async function findOrLinkGoogleUser(identity) {
+  try {
+    let user = await User.findOne({ googleId: identity.googleId })
+      .select("+googleId +authVersion");
+    if (user) {
+      return user;
+    }
+
+    user = await User.findOne({ email: identity.email })
+      .select("+googleId +authVersion");
+    if (user) {
+      if (user.googleId && user.googleId !== identity.googleId) {
+        throw new HttpError(409, "This email is linked to a different Google account.");
+      }
+      if (!user.googleId) {
+        user.googleId = identity.googleId;
+        await user.save();
+      }
+      return user;
+    }
+
+    return await User.create({ ...identity, phone: "" });
+  } catch (error) {
+    if (error?.code !== 11000) {
+      throw error;
+    }
+
+    const user = await User.findOne({ googleId: identity.googleId })
+      .select("+googleId +authVersion");
+    if (user) {
+      return user;
+    }
+
+    throw new HttpError(409, "An account with this email already exists.");
+  }
+}
+
 async function getProfile(userId) {
   const user = await User.findById(userId).select("+avatar.data");
   if (!user) {
@@ -122,6 +238,101 @@ router.get("/session", (req, res) => {
   res.json({ authenticated: Boolean(req.session.userId) });
 });
 
+router.get("/oauth/google", async (req, res) => {
+  const config = getGoogleOAuthConfig();
+  if (!config) {
+    return res.redirect(getOAuthResultUrl(safeRequestOrigin(req), "error", "unavailable"));
+  }
+
+  const oauthClient = createGoogleOAuthClient(config);
+  const { codeVerifier, codeChallenge } = await oauthClient.generateCodeVerifierAsync();
+  if (!codeChallenge) {
+    throw new Error("Could not generate a Google OAuth PKCE challenge.");
+  }
+
+  const state = randomBytes(32).toString("base64url");
+  const nonce = randomBytes(32).toString("base64url");
+  req.session.googleOAuth = {
+    state,
+    nonce,
+    codeVerifier,
+    startedAt: Date.now(),
+  };
+  await saveSession(req);
+
+  return res.redirect(oauthClient.generateAuthUrl({
+    scope: ["openid", "email", "profile"],
+    state,
+    nonce,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
+  }));
+});
+
+router.get("/oauth/google/callback", async (req, res) => {
+  const config = getGoogleOAuthConfig();
+  if (!config) {
+    return res.redirect(getOAuthResultUrl(getPrimaryClientOrigin(), "error", "unavailable"));
+  }
+
+  const oauthState = req.session.googleOAuth;
+  delete req.session.googleOAuth;
+  const returnedState = typeof req.query.state === "string" ? req.query.state : "";
+  if (
+    !oauthState ||
+    !matchesSecret(oauthState.state, returnedState) ||
+    Date.now() - oauthState.startedAt > GOOGLE_OAUTH_MAX_AGE_MS
+  ) {
+    await saveSession(req);
+    return res.redirect(getOAuthResultUrl(config.frontendOrigin, "error", "failed"));
+  }
+
+  if (req.query.error) {
+    await saveSession(req);
+    const detail = req.query.error === "access_denied" ? "cancelled" : "failed";
+    return res.redirect(getOAuthResultUrl(config.frontendOrigin, "error", detail));
+  }
+
+  const code = typeof req.query.code === "string" ? req.query.code : "";
+  if (!code) {
+    await saveSession(req);
+    return res.redirect(getOAuthResultUrl(config.frontendOrigin, "error", "failed"));
+  }
+
+  try {
+    const oauthClient = createGoogleOAuthClient(config);
+    const { tokens } = await oauthClient.getToken({
+      code,
+      codeVerifier: oauthState.codeVerifier,
+    });
+    if (!tokens.id_token) {
+      throw new Error("Google did not return an ID token.");
+    }
+
+    const ticket = await oauthClient.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: config.clientId,
+    });
+    const payload = ticket.getPayload();
+    if (!matchesSecret(oauthState.nonce, payload?.nonce)) {
+      throw new Error("Google ID token nonce did not match the sign-in request.");
+    }
+
+    const identity = readVerifiedGoogleIdentity(payload);
+    if (!identity) {
+      throw new Error("Google did not return a verified email address.");
+    }
+
+    const user = await findOrLinkGoogleUser(identity);
+    await regenerateSession(req, user);
+    await saveSession(req);
+    return res.redirect(getOAuthResultUrl(config.frontendOrigin, "success"));
+  } catch (error) {
+    console.error("Google sign-in failed:", error.message);
+    return res.redirect(getOAuthResultUrl(config.frontendOrigin, "error", "failed"));
+  }
+});
+
 router.post("/register", requireSameOrigin, loginLimiter, async (req, res) => {
   const { fullName, phone } = validateNameAndPhone(req.body);
   const email = normalizeEmail(req.body?.email);
@@ -153,7 +364,7 @@ router.post("/login", requireSameOrigin, loginLimiter, async (req, res) => {
   }
 
   const user = await User.findOne({ email }).select("+passwordHash +authVersion");
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     throw new HttpError(401, "Invalid email or password.");
   }
 

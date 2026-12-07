@@ -340,6 +340,22 @@
 .primary-button:hover{
   background: #243d65;
 }
+.google-signin-button{
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #c9ced7;
+  border-radius: 5px;
+  background: white;
+  color: #172946;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.google-signin-button:hover{
+  background: #f7f8fa;
+}
 .cart-summary .primary-button{
   width: 100%;
 }
