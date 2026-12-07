@@ -1,0 +1,8 @@
+{
+    "rewrites": [
+        {
+            "source": "/api/(.*)",
+            "destination": "https://famebrain-store.onrender.com/api/:path*"
+        }
+    ]
+}
