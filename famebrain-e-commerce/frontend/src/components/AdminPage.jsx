@@ -14,6 +14,7 @@ const EMPTY_PRODUCT = {
   name: "",
   price: "",
   category: "",
+  description: "",
   stockQuantity: "",
   image: "",
 };
@@ -26,9 +27,18 @@ function AdminPage({ onProductsChanged, onExit }) {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
+  const [productImageFile, setProductImageFile] = useState(null);
+  const [imageInputVersion, setImageInputVersion] = useState(0);
   const [editingProductId, setEditingProductId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  function resetProductForm() {
+    setProductForm(EMPTY_PRODUCT);
+    setProductImageFile(null);
+    setImageInputVersion((version) => version + 1);
+    setEditingProductId(null);
+  }
 
   const loadAdminData = useCallback(async () => {
     const [nextProducts, nextOrders] = await Promise.all([getProducts(), getAdminOrders()]);
@@ -74,8 +84,7 @@ function AdminPage({ onProductsChanged, onExit }) {
       setAuthenticated(false);
       setProducts([]);
       setOrders([]);
-      setProductForm(EMPTY_PRODUCT);
-      setEditingProductId(null);
+      resetProductForm();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -95,12 +104,11 @@ function AdminPage({ onProductsChanged, onExit }) {
 
     try {
       if (editingProductId) {
-        await updateProduct(editingProductId, product);
+        await updateProduct(editingProductId, product, productImageFile);
       } else {
-        await createProduct(product);
+        await createProduct(product, productImageFile);
       }
-      setProductForm(EMPTY_PRODUCT);
-      setEditingProductId(null);
+      resetProductForm();
       await loadAdminData();
     } catch (requestError) {
       setError(requestError.message);
@@ -115,9 +123,12 @@ function AdminPage({ onProductsChanged, onExit }) {
       name: product.name,
       price: String(product.price),
       category: product.category,
+      description: product.description || "",
       stockQuantity: String(product.stockQuantity),
       image: product.image,
     });
+    setProductImageFile(null);
+    setImageInputVersion((version) => version + 1);
   }
 
   async function handleDelete(product) {
@@ -130,8 +141,7 @@ function AdminPage({ onProductsChanged, onExit }) {
     try {
       await deleteProduct(product.id);
       if (editingProductId === product.id) {
-        setEditingProductId(null);
-        setProductForm(EMPTY_PRODUCT);
+        resetProductForm();
       }
       await loadAdminData();
     } catch (requestError) {
@@ -223,6 +233,16 @@ function AdminPage({ onProductsChanged, onExit }) {
               required
             />
           </label>
+          <label className="admin-description-field">
+            Product description
+            <textarea
+              value={productForm.description}
+              onChange={(event) => setProductForm({ ...productForm, description: event.target.value })}
+              maxLength="2000"
+              rows="4"
+              required
+            />
+          </label>
           <label>
             Stock quantity
             <input
@@ -238,11 +258,39 @@ function AdminPage({ onProductsChanged, onExit }) {
             Image path or HTTPS URL
             <input
               type="text"
-              value={productForm.image}
-              onChange={(event) => setProductForm({ ...productForm, image: event.target.value })}
-              placeholder="/images/products/item.png"
+              value={productForm.image.startsWith("data:image/") ? "" : productForm.image}
+              onChange={(event) => {
+                setProductForm({ ...productForm, image: event.target.value });
+                if (productImageFile) {
+                  setProductImageFile(null);
+                  setImageInputVersion((version) => version + 1);
+                }
+              }}
+              placeholder={productForm.image.startsWith("data:image/") ? "Uploaded image (kept unless replaced)" : "/images/products/item.png"}
               maxLength="500"
-              required
+              required={!productImageFile && !productForm.image}
+            />
+          </label>
+          <label className="admin-image-field">
+            Or upload an image from your device (JPEG, PNG, or WebP; 2 MB max)
+            <input
+              key={imageInputVersion}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) {
+                  return;
+                }
+                if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+                  setProductImageFile(null);
+                  setError("Choose a JPEG, PNG, or WebP image no larger than 2 MB.");
+                  event.target.value = "";
+                  return;
+                }
+                setError("");
+                setProductImageFile(file);
+              }}
             />
           </label>
           <div className="admin-form-actions">
@@ -253,10 +301,7 @@ function AdminPage({ onProductsChanged, onExit }) {
               <button
                 className="text-button"
                 type="button"
-                onClick={() => {
-                  setEditingProductId(null);
-                  setProductForm(EMPTY_PRODUCT);
-                }}
+                onClick={resetProductForm}
               >
                 Cancel edit
               </button>

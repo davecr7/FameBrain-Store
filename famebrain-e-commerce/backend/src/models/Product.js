@@ -5,8 +5,9 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     price: { type: Number, required: true, min: 0 },
     category: { type: String, required: true, trim: true, maxlength: 80 },
+    description: { type: String, trim: true, maxlength: 2000, default: "" },
     stockQuantity: { type: Number, required: true, min: 0, validate: Number.isInteger },
-    image: { type: String, required: true, trim: true, maxlength: 500 },
+    image: { type: String, required: true, trim: true, maxlength: 2800000 },
   },
   { timestamps: true }
 );

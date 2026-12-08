@@ -3,6 +3,7 @@ import {
   readCustomerInput,
   readOrderItems,
   readProductInput,
+  validatePassword,
 } from "./validation.js";
 
 describe("customer and product input", () => {
@@ -36,13 +37,44 @@ describe("customer and product input", () => {
       name: "Leather bag",
       price: 25000,
       category: "Accessories",
+      description: "A durable leather bag for everyday use.",
       stockQuantity: 3,
       image: "/images/products/leather-bag.png",
     };
 
-    expect(readProductInput(product).image).toBe(product.image);
+    expect(readProductInput(product)).toMatchObject({
+      image: product.image,
+      description: product.description,
+    });
     expect(() => readProductInput({ ...product, image: "http://example.com/image.png" }))
-      .toThrow("Image must be a local /images/ path or an HTTPS URL.");
+      .toThrow("Image must be a local /images/ path");
+  });
+
+  it("accepts supported uploaded product image data and rejects oversized or unsupported images", () => {
+    const product = {
+      name: "Leather bag",
+      price: 25000,
+      category: "Accessories",
+      stockQuantity: 3,
+      image: "data:image/png;base64,aGVsbG8=",
+    };
+
+    expect(readProductInput(product).image).toBe(product.image);
+    expect(() => readProductInput({ ...product, image: "data:image/svg+xml;base64,aGVsbG8=" }))
+      .toThrow("Image must be a local /images/ path");
+    expect(() => readProductInput({ ...product, image: "data:image/png;base64,a" }))
+      .toThrow("Image must be a local /images/ path");
+    const oversizedImage = `data:image/png;base64,${Buffer.alloc(2 * 1024 * 1024 + 1).toString("base64")}`;
+    expect(() => readProductInput({ ...product, image: oversizedImage }))
+      .toThrow("Image must be a local /images/ path");
+  });
+});
+
+describe("password validation", () => {
+  it("accepts passwords from 8 to 72 UTF-8 bytes", () => {
+    expect(validatePassword("12345678")).toBe(true);
+    expect(validatePassword("1234567")).toBe(false);
+    expect(validatePassword("é".repeat(37))).toBe(false);
   });
 });
 

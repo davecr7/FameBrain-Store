@@ -20,13 +20,14 @@ export function readProductInput(input) {
     throw new HttpError(400, "Product details are required.");
   }
 
-  const { name, price, category, stockQuantity, image } = input;
+  const { name, price, category, stockQuantity, image, description } = input;
   const normalized = {
     name: typeof name === "string" ? name.trim() : "",
     price: Number(price),
     category: typeof category === "string" ? category.trim() : "",
     stockQuantity: Number(stockQuantity),
     image: typeof image === "string" ? image.trim() : "",
+    description: typeof description === "string" ? description.trim() : "",
   };
 
   if (!normalized.name || normalized.name.length > 120) {
@@ -37,6 +38,9 @@ export function readProductInput(input) {
   }
   if (!normalized.category || normalized.category.length > 80) {
     throw new HttpError(400, "Category is required and must be 80 characters or fewer.");
+  }
+  if (normalized.description.length > 2000) {
+    throw new HttpError(400, "Product description must be 2000 characters or fewer.");
   }
   if (!Number.isInteger(normalized.stockQuantity) || normalized.stockQuantity < 0) {
     throw new HttpError(400, "Stock must be a non-negative whole number.");
@@ -49,11 +53,25 @@ export function readProductInput(input) {
   } catch {
     imageIsHttps = false;
   }
-  if (!image || image.length > 500 || (!imageIsLocal && !imageIsHttps)) {
-    throw new HttpError(400, "Image must be a local /images/ path or an HTTPS URL.");
+  const dataImageMatch = normalized.image.match(
+    /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/
+  );
+  const uploadedImageData = dataImageMatch ? Buffer.from(dataImageMatch[2], "base64") : null;
+  const imageIsUploaded = Boolean(uploadedImageData?.length) &&
+    uploadedImageData.length <= 2 * 1024 * 1024 &&
+    uploadedImageData.toString("base64") === dataImageMatch[2];
+  const imageIsReference = (imageIsLocal || imageIsHttps) && normalized.image.length <= 500;
+  if (!normalized.image || (!imageIsReference && !imageIsUploaded)) {
+    throw new HttpError(400, "Image must be a local /images/ path, an HTTPS URL, or an uploaded JPEG, PNG, or WebP under 2 MB.");
   }
 
   return normalized;
+}
+
+export function validatePassword(password) {
+  return typeof password === "string" &&
+    password.length >= 8 &&
+    Buffer.byteLength(password, "utf8") <= 72;
 }
 
 export function readCustomerInput(input) {

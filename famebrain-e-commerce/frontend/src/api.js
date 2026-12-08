@@ -53,17 +53,32 @@ export function getAdminOrders() {
   return request("/orders/admin");
 }
 
-export function createProduct(product) {
+function productRequestBody(product, imageFile) {
+  const details = { ...product };
+  if (typeof details.image === "string" && details.image.startsWith("data:image/")) {
+    delete details.image;
+  }
+  if (!imageFile) {
+    return JSON.stringify(details);
+  }
+
+  const body = new FormData();
+  Object.entries(details).forEach(([key, value]) => body.append(key, String(value)));
+  body.append("productImage", imageFile);
+  return body;
+}
+
+export function createProduct(product, imageFile) {
   return request("/admin/products", {
     method: "POST",
-    body: JSON.stringify(product),
+    body: productRequestBody(product, imageFile),
   });
 }
 
-export function updateProduct(productId, product) {
+export function updateProduct(productId, product, imageFile) {
   return request(`/admin/products/${encodeURIComponent(productId)}`, {
     method: "PUT",
-    body: JSON.stringify(product),
+    body: productRequestBody(product, imageFile),
   });
 }
 

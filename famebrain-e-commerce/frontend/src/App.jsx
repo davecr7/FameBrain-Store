@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import CategorySection from "./components/categorySection";
 import ProductCard from "./components/productCard";
+import ProductDetails from "./components/ProductDetails";
 import AccountPage from "./components/AccountPage";
 import AdminPage from "./components/AdminPage";
 import Cart from "./components/Cart";
@@ -52,6 +53,7 @@ function App() {
   const [view, setView] = useState(() => resetToken || oauthResult || oauthError ? "account" : "shop");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [order, setOrder] = useState(null);
   const [cartNotification, setCartNotification] = useState("");
   const [account, setAccount] = useState(null);
@@ -298,6 +300,11 @@ function App() {
     setView("shop");
   }
 
+  function showProduct(product) {
+    setSelectedProduct(product);
+    setView("product");
+  }
+
   return (
     <div id="top">
       <Navbar
@@ -368,6 +375,7 @@ function App() {
                       quantityInCart={cartItem?.quantity ?? 0}
                       disablePurchase={catalogOffline}
                       onAddToCart={handleAddToCart}
+                      onViewDetails={showProduct}
                       isWishlisted={Boolean(account?.wishlist.some((item) => item.id === product.id))}
                       onToggleWishlist={handleToggleWishlist}
                     />
@@ -389,6 +397,15 @@ function App() {
           onRemoveItem={(productId) => handleQuantityChange(productId, 0)}
           onContinueShopping={showShop}
           onCheckout={() => setView("checkout")}
+        />
+      )}
+      {view === "product" && selectedProduct && (
+        <ProductDetails
+          product={selectedProduct}
+          quantityInCart={cart.find((item) => item.id === selectedProduct.id)?.quantity ?? 0}
+          disablePurchase={catalogOffline}
+          onAddToCart={handleAddToCart}
+          onBack={showShop}
         />
       )}
 

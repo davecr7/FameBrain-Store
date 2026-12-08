@@ -84,10 +84,11 @@ export function createApp() {
     }
     if (error.name === "MulterError") {
       const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      const uploadLabel = error.field === "productImage" ? "Product image" : "Profile picture";
       return res.status(status).json({
         error: status === 413
-          ? "Profile picture must be 2 MB or smaller."
-          : "Profile picture upload was invalid.",
+          ? `${uploadLabel} must be 2 MB or smaller.`
+          : `${uploadLabel} upload was invalid.`,
       });
     }
 

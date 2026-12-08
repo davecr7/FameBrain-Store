@@ -265,11 +265,11 @@ function AccountPage({
         <form className="checkout-form account-form" onSubmit={handlePasswordReset}>
           <label>
             New password
-            <input name="password" type="password" minLength="12" maxLength="72" autoComplete="new-password" required />
+            <input name="password" type="password" minLength="8" maxLength="72" autoComplete="new-password" required />
           </label>
           <label>
             Confirm new password
-            <input name="confirmPassword" type="password" minLength="12" maxLength="72" autoComplete="new-password" required />
+            <input name="confirmPassword" type="password" minLength="8" maxLength="72" autoComplete="new-password" required />
           </label>
           {(error || accountError) && <p className="form-error" role="alert">{error || accountError}</p>}
           <button className="primary-button" type="submit" disabled={busy}>
@@ -327,7 +327,7 @@ function AccountPage({
                 name="password"
                 type="password"
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
-                minLength={mode === "register" ? 12 : undefined}
+                minLength={mode === "register" ? 8 : undefined}
                 maxLength="72"
                 required
               />
@@ -335,7 +335,7 @@ function AccountPage({
             {mode === "register" && (
               <label>
                 Confirm password
-                <input name="confirmPassword" type="password" autoComplete="new-password" minLength="12" maxLength="72" required />
+                <input name="confirmPassword" type="password" autoComplete="new-password" minLength="8" maxLength="72" required />
               </label>
             )}
             <button className="primary-button" type="submit" disabled={busy}>

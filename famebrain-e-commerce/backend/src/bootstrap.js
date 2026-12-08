@@ -63,6 +63,21 @@ async function initializeDatabaseConnection() {
       { upsert: true }
     );
   }
+
+  const productDescriptionsKey = "seed-product-descriptions-v1";
+  if (!(await SystemState.exists({ key: productDescriptionsKey }))) {
+    await Product.bulkWrite(seedProducts.map(({ name, category, description }) => ({
+      updateOne: {
+        filter: { name, category, description: { $in: [null, ""] } },
+        update: { $set: { description } },
+      },
+    })));
+    await SystemState.updateOne(
+      { key: productDescriptionsKey },
+      { $setOnInsert: { key: productDescriptionsKey } },
+      { upsert: true }
+    );
+  }
 }
 
 export function initializeDatabase() {

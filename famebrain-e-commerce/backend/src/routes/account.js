@@ -9,7 +9,7 @@ import User from "../models/User.js";
 import Product from "../models/Product.js";
 import MongoRateLimitStore from "../middleware/mongoRateLimitStore.js";
 import { requireSameOrigin, requireUser } from "../middleware/adminAuth.js";
-import { HttpError, readAddressInput, readCartItems } from "../lib/validation.js";
+import { HttpError, readAddressInput, readCartItems, validatePassword } from "../lib/validation.js";
 import { readVerifiedGoogleIdentity } from "../lib/googleIdentity.js";
 import { serializeUser } from "../lib/serializers.js";
 import { getClientOrigins, getPrimaryClientOrigin } from "../lib/origins.js";
@@ -45,12 +45,6 @@ const avatarUpload = multer({
 
 function normalizeEmail(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
-}
-
-function validatePassword(password) {
-  return typeof password === "string" &&
-    password.length >= 12 &&
-    Buffer.byteLength(password, "utf8") <= 72;
 }
 
 function validateNameAndPhone(input) {
@@ -338,7 +332,7 @@ router.post("/register", requireSameOrigin, loginLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const password = req.body?.password;
   if (!validateEmail(email) || !validatePassword(password)) {
-    throw new HttpError(400, "Enter a valid email and a password of at least 12 characters.");
+    throw new HttpError(400, "Enter a valid email and a password of at least 8 characters.");
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -427,7 +421,7 @@ router.post("/password-reset/confirm", requireSameOrigin, resetLimiter, async (r
   const token = typeof req.body?.token === "string" ? req.body.token : "";
   const password = req.body?.password;
   if (!/^[a-f\d]{64}$/i.test(token) || !validatePassword(password)) {
-    throw new HttpError(400, "The reset link is invalid or expired, or the new password is too short.");
+    throw new HttpError(400, "The reset link is invalid or expired, or the new password is too short (at least 8 characters).");
   }
 
   const tokenHash = createHash("sha256").update(token).digest("hex");

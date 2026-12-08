@@ -5,17 +5,23 @@ function ProductCard({
   isWishlisted = false,
   onAddToCart,
   onToggleWishlist,
+  onViewDetails,
 }) {
   const isAvailable = quantityInCart < product.stockQuantity;
 
   return (
-    <div className="product-card">
-      <div className="product-image">
-        <img src={product.image} alt={product.name} />
-      </div>
+    <article className="product-card">
+      <button className="product-image product-image-button" type="button" onClick={() => onViewDetails(product)}
+        aria-label={`View details for ${product.name}`}>
+        <img src={product.image} alt="" />
+      </button>
       <div className="product-info">
         <p className="product-category">{product.category}</p>
-        <h3>{product.name}</h3>
+        <h3>
+          <button className="product-name-button" type="button" onClick={() => onViewDetails(product)}>
+            {product.name}
+          </button>
+        </h3>
         <p className="product-price">₦{product.price.toLocaleString("en-NG")}</p>
         <p className={isAvailable ? "in-stock" : "out-of-stock"}>
           {isAvailable ? "In Stock" : "Out of Stock"}
@@ -33,7 +39,7 @@ function ProductCard({
           {isWishlisted ? "♥ Saved to Wishlist" : "♡ Save to Wishlist"}
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 export default ProductCard;

@@ -7,6 +7,7 @@ export function serializeProduct(product) {
     name: value.name,
     price: value.price,
     category: value.category,
+    description: value.description || "",
     stockQuantity: value.stockQuantity,
     image: value.image,
   };
