@@ -1,16 +1,32 @@
-# React + Vite
+# Storefront frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The Famebrain Store frontend is a React application built with Vite. It provides the customer storefront, account experience, checkout, and the responsive admin interface.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+For the complete local setup, including MongoDB and backend configuration, see the [project README](../README.md).
 
-## React Compiler
+From the project directory, start both services with:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm run dev
+```
 
-## Expanding the ESLint configuration
+To run only the storefront, run this command from the `frontend` directory:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm run dev
+```
+
+The Vite server runs on port 5173 and proxies `/api` requests to the local API at `http://127.0.0.1:3001`.
+
+## Checks
+
+Run from the project directory:
+
+```sh
+npm run lint --workspace frontend
+npm run build --workspace frontend
+```
+
+The production build is written to `frontend/dist`.

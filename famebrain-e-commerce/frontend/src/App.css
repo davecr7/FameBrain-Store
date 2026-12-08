@@ -757,6 +757,7 @@
 }
 .admin-page{
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 .admin-heading{
@@ -764,6 +765,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 .admin-heading h1{
   margin: 0;
@@ -778,6 +780,7 @@
   width: min(100%, 480px);
 }
 .admin-section{
+  min-width: 0;
   padding: 24px;
   border-radius: 8px;
   background: #e9edf3;
@@ -788,7 +791,32 @@
 .admin-product-form{
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
   gap: 16px;
+}
+.admin-product-form > label{
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 7px;
+  font-weight: 600;
+}
+.admin-product-form input,
+.admin-product-form textarea{
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #c9ced7;
+  border-radius: 5px;
+  font: inherit;
+}
+.admin-product-form input[type="file"]{
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 6px;
+  font-size: 14px;
 }
 .admin-image-field,
 .admin-form-actions{
@@ -798,18 +826,16 @@
   grid-column: 1 / -1;
 }
 .admin-product-form textarea{
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #c9ced7;
-  border-radius: 5px;
-  font: inherit;
   resize: vertical;
 }
 .admin-table-wrap{
+  min-width: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .admin-table{
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   text-align: left;
 }
@@ -824,11 +850,16 @@
 .admin-row-actions{
   white-space: nowrap;
 }
+.admin-row-actions .text-button{
+  min-height: 40px;
+}
 .admin-orders{
   display: grid;
+  min-width: 0;
   gap: 12px;
 }
 .admin-order{
+  min-width: 0;
   padding: 16px;
   border: 1px solid #c9ced7;
   border-radius: 6px;
@@ -969,10 +1000,22 @@
     .admin-product-form{
       grid-template-columns: 1fr;
     }
+    .admin-page{
+      gap: 16px;
+    }
+    .admin-section{
+      padding: 16px;
+    }
     .admin-image-field,
     .admin-form-actions,
     .admin-description-field{
       grid-column: auto;
+    }
+    .admin-form-actions{
+      flex-wrap: wrap;
+    }
+    .admin-form-actions .primary-button{
+      width: 100%;
     }
     .product-details{
       gap: 18px;
@@ -984,6 +1027,9 @@
     }
     .admin-order-heading{
       flex-direction: column;
+    }
+    .admin-order{
+      padding: 12px;
     }
   }
 

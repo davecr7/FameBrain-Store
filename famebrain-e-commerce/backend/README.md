@@ -1,5 +1,7 @@
 # Famebrain Store API
 
+This directory contains the Express API for the Famebrain Store application. For an application overview and quick local setup, see the [project README](../README.md).
+
 The API persists products, customer orders, and admin sessions in MongoDB. Configure a MongoDB replica set; checkout uses a transaction so stock is only deducted when the entire order is saved.
 
 ## Setup
@@ -79,7 +81,7 @@ For production, choose an always-on Render instance to avoid cold starts during 
 - `GET /api/products` — public catalog
 - `POST /api/orders` — place an order; prices and stock are verified by the server
 - `GET /api/admin/session`, `POST /api/admin/login`, `POST /api/admin/logout` — admin session
-- `POST`, `PUT`, `DELETE /api/admin/products[/:id]` — admin product management
+- `POST`, `PUT`, `DELETE /api/admin/products[/:id]` — admin product management. Requests support product descriptions and either image paths/HTTPS URLs or `multipart/form-data` uploads using the `productImage` field. Uploads accept JPEG, PNG, or WebP up to 2 MB.
 - `GET /api/orders/admin` — admin order list
 - `/api/account/*` — customer registration, login, profile, addresses, cart, wishlist, avatar, and password reset
 
