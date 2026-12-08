@@ -81,7 +81,7 @@ For production, choose an always-on Render instance to avoid cold starts during 
 - `GET /api/products` — public catalog
 - `POST /api/orders` — place an order; prices and stock are verified by the server
 - `GET /api/admin/session`, `POST /api/admin/login`, `POST /api/admin/logout` — admin session
-- `POST`, `PUT`, `DELETE /api/admin/products[/:id]` — admin product management. Requests support product descriptions and either image paths/HTTPS URLs or `multipart/form-data` uploads using the `productImage` field. Uploads accept JPEG, PNG, or WebP up to 2 MB.
+- `POST`, `PUT`, `DELETE /api/admin/products[/:id]` — admin product management. Product details include a description, size, color, and material/quality. Requests accept image paths/HTTPS URLs or `multipart/form-data` uploads using the `productImage` field. Uploads accept JPEG, PNG, or WebP up to 2 MB.
 - `GET /api/orders/admin` — admin order list
 - `/api/account/*` — customer registration, login, profile, addresses, cart, wishlist, avatar, and password reset
 

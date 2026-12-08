@@ -15,6 +15,9 @@ const EMPTY_PRODUCT = {
   price: "",
   category: "",
   description: "",
+  size: "",
+  color: "",
+  material: "",
   stockQuantity: "",
   image: "",
 };
@@ -124,6 +127,9 @@ function AdminPage({ onProductsChanged, onExit }) {
       price: String(product.price),
       category: product.category,
       description: product.description || "",
+      size: product.size || "",
+      color: product.color || "",
+      material: product.material || "",
       stockQuantity: String(product.stockQuantity),
       image: product.image,
     });
@@ -240,6 +246,37 @@ function AdminPage({ onProductsChanged, onExit }) {
               onChange={(event) => setProductForm({ ...productForm, description: event.target.value })}
               maxLength="2000"
               rows="4"
+              required
+            />
+            <small>Include useful product details. Add the size, color, and material or quality below; enter “Not applicable” when needed.</small>
+          </label>
+          <label>
+            Size or size range
+            <input
+              value={productForm.size}
+              onChange={(event) => setProductForm({ ...productForm, size: event.target.value })}
+              maxLength="100"
+              placeholder="e.g. M–XL, 40–44, One size, or Not applicable"
+              required
+            />
+          </label>
+          <label>
+            Color
+            <input
+              value={productForm.color}
+              onChange={(event) => setProductForm({ ...productForm, color: event.target.value })}
+              maxLength="80"
+              placeholder="e.g. Black, Blue, or Multicolor"
+              required
+            />
+          </label>
+          <label className="admin-description-field">
+            Material or quality
+            <input
+              value={productForm.material}
+              onChange={(event) => setProductForm({ ...productForm, material: event.target.value })}
+              maxLength="200"
+              placeholder="e.g. Cotton, stainless steel, or premium leather"
               required
             />
           </label>

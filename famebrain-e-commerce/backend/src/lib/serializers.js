@@ -8,6 +8,9 @@ export function serializeProduct(product) {
     price: value.price,
     category: value.category,
     description: value.description || "",
+    size: value.size || "",
+    color: value.color || "",
+    material: value.material || "",
     stockQuantity: value.stockQuantity,
     image: value.image,
   };

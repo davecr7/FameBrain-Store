@@ -38,6 +38,9 @@ describe("customer and product input", () => {
       price: 25000,
       category: "Accessories",
       description: "A durable leather bag for everyday use.",
+      size: "One size",
+      color: "Brown",
+      material: "Full-grain leather",
       stockQuantity: 3,
       image: "/images/products/leather-bag.png",
     };
@@ -45,9 +48,38 @@ describe("customer and product input", () => {
     expect(readProductInput(product)).toMatchObject({
       image: product.image,
       description: product.description,
+      size: product.size,
+      color: product.color,
+      material: product.material,
     });
     expect(() => readProductInput({ ...product, image: "http://example.com/image.png" }))
       .toThrow("Image must be a local /images/ path");
+  });
+
+  it("rejects oversized product specifications", () => {
+    const product = {
+      name: "Leather bag",
+      price: 25000,
+      category: "Accessories",
+      color: "Brown",
+      material: "Full-grain leather",
+      stockQuantity: 3,
+      image: "/images/products/leather-bag.png",
+      size: "x".repeat(101),
+    };
+
+    expect(() => readProductInput(product))
+      .toThrow("Product size, color, or material/quality details exceed the allowed length.");
+  });
+
+  it("requires size, color, and material or quality details", () => {
+    expect(() => readProductInput({
+      name: "Leather bag",
+      price: 25000,
+      category: "Accessories",
+      stockQuantity: 3,
+      image: "/images/products/leather-bag.png",
+    })).toThrow("Enter product size, color, and material/quality details.");
   });
 
   it("accepts supported uploaded product image data and rejects oversized or unsupported images", () => {
@@ -55,6 +87,9 @@ describe("customer and product input", () => {
       name: "Leather bag",
       price: 25000,
       category: "Accessories",
+      size: "One size",
+      color: "Brown",
+      material: "Full-grain leather",
       stockQuantity: 3,
       image: "data:image/png;base64,aGVsbG8=",
     };

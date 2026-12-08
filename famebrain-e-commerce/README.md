@@ -9,7 +9,7 @@ Famebrain Store is a full-stack e-commerce application with a responsive storefr
 - Manage account details, delivery addresses, cart, and wishlist.
 - Place cash-on-delivery orders.
 - Manage products and customer orders through the admin dashboard at `/admin`.
-- Add product descriptions and upload JPEG, PNG, or WebP images up to 2 MB.
+- Add product descriptions with size, color, and material/quality specifications; upload JPEG, PNG, or WebP images up to 2 MB.
 - Store products, orders, sessions, and account data in MongoDB.
 
 ## Technology

@@ -358,6 +358,30 @@
   font-size: 24px;
   font-weight: 700;
 }
+.product-specifications{
+  margin: 20px 0;
+  border-top: 1px solid #c9ced7;
+}
+.product-specifications > div{
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #c9ced7;
+}
+.product-specifications dt{
+  color: #172946;
+  font-weight: 700;
+}
+.product-specifications dd{
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.product-specifications-empty{
+  color: #657084;
+  font-size: 14px;
+}
 .product-details-info .primary-button{
   min-width: 180px;
 }

@@ -20,7 +20,7 @@ export function readProductInput(input) {
     throw new HttpError(400, "Product details are required.");
   }
 
-  const { name, price, category, stockQuantity, image, description } = input;
+  const { name, price, category, stockQuantity, image, description, size, color, material } = input;
   const normalized = {
     name: typeof name === "string" ? name.trim() : "",
     price: Number(price),
@@ -28,6 +28,9 @@ export function readProductInput(input) {
     stockQuantity: Number(stockQuantity),
     image: typeof image === "string" ? image.trim() : "",
     description: typeof description === "string" ? description.trim() : "",
+    size: typeof size === "string" ? size.trim() : "",
+    color: typeof color === "string" ? color.trim() : "",
+    material: typeof material === "string" ? material.trim() : "",
   };
 
   if (!normalized.name || normalized.name.length > 120) {
@@ -41,6 +44,12 @@ export function readProductInput(input) {
   }
   if (normalized.description.length > 2000) {
     throw new HttpError(400, "Product description must be 2000 characters or fewer.");
+  }
+  if (normalized.size.length > 100 || normalized.color.length > 80 || normalized.material.length > 200) {
+    throw new HttpError(400, "Product size, color, or material/quality details exceed the allowed length.");
+  }
+  if (!normalized.size || !normalized.color || !normalized.material) {
+    throw new HttpError(400, "Enter product size, color, and material/quality details. Use “Not applicable” when needed.");
   }
   if (!Number.isInteger(normalized.stockQuantity) || normalized.stockQuantity < 0) {
     throw new HttpError(400, "Stock must be a non-negative whole number.");
