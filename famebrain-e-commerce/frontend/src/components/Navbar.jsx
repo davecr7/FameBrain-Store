@@ -1,4 +1,4 @@
-function Navbar({ cartItemCount = 0, onNavigate, onCartClick, onAdminClick, onAccountClick }) {
+function Navbar({ cartItemCount = 0, isAuthenticated = false, onNavigate, onCartClick, onAccountClick }) {
   return (
     <nav className="navbar">
       <a className="logo" href="#top" onClick={onNavigate}>
@@ -21,16 +21,21 @@ function Navbar({ cartItemCount = 0, onNavigate, onCartClick, onAdminClick, onAc
           <span className="cart-count" aria-hidden="true">{cartItemCount}</span>
         </button>
         <details className="nav-account-menu">
-          <summary>Account &amp; Admin</summary>
+          <summary aria-label="Open account menu">
+            <svg className="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </summary>
           <div className="nav-account-options">
-            <button type="button" onClick={(event) => {
-              event.currentTarget.closest("details").open = false;
-              onAccountClick();
-            }}>Account</button>
-            <button type="button" onClick={(event) => {
-              event.currentTarget.closest("details").open = false;
-              onAdminClick();
-            }}>Admin</button>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.currentTarget.closest("details").open = false;
+                onAccountClick();
+              }}
+            >
+              {isAuthenticated ? "My account" : "Sign in or create account"}
+            </button>
           </div>
         </details>
       </div>

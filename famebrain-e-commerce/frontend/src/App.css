@@ -1,17 +1,16 @@
 .navbar{
   position: relative;
   z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 20px;
-  padding: 18px 7%;
+  gap: 20px;
+  padding: 16px 7%;
   background:#101d35;
   color:white;
 }
 .logo{
-  font-size: clamp(18px, 2.5vw, 24px);
+  font-size: clamp(15px, 1.8vw, 22px);
   font-weight: bold;
   white-space: nowrap;
 }
@@ -20,10 +19,13 @@
 }
 .nav-links{
   display: flex;
-  gap: 25px;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 25px);
+  min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
+  white-space: nowrap;
 }
 .navbar a{
   text-decoration: none;
@@ -62,16 +64,28 @@
   position: relative;
 }
 .nav-account-menu summary{
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
   cursor: pointer;
   list-style: none;
-  white-space: nowrap;
 }
 .nav-account-menu summary::-webkit-details-marker{
   display: none;
 }
-.nav-account-menu summary::after{
-  content: " ▾";
-  color: #d9ad55;
+.nav-account-menu summary:hover,
+.nav-account-menu[open] summary{
+  background: #243d65;
+}
+.menu-icon{
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
 }
 .nav-account-options{
   position: absolute;
@@ -839,20 +853,18 @@
 }
 @media(max-width: 768px){
   .navbar{
-    padding: 16px 5%;
-  }
-  .nav-links{
-    order: 3;
-    width: 100%;
-    justify-content: center;
-    gap: clamp(16px, 5vw, 30px);
-  }
-  .nav-actions{
-    order: 2;
-    margin-left: auto;
+    gap: clamp(6px, 2vw, 14px);
+    padding: 12px clamp(8px, 2.5vw, 16px);
   }
   .logo{
-    order: 1;
+    font-size: clamp(13px, 4vw, 20px);
+  }
+  .nav-links{
+    gap: clamp(5px, 1.8vw, 14px);
+    font-size: clamp(10px, 3.2vw, 14px);
+  }
+  .nav-actions{
+    gap: clamp(6px, 1.8vw, 12px);
   }
   .category-list, .product-grid{
     grid-template-columns: repeat(2, 1fr);
@@ -893,15 +905,25 @@
       flex-direction: column;
     }
     .nav-actions{
-      gap: 12px;
-      font-size: 13px;
-    }
-    .nav-links{
-      font-size: 14px;
+      gap: 7px;
     }
     .cart-icon{
-      width: 21px;
-      height: 21px;
+      width: 20px;
+      height: 20px;
+    }
+    .cart-count{
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      font-size: 11px;
+    }
+    .nav-account-menu summary{
+      width: 30px;
+      height: 32px;
+    }
+    .menu-icon{
+      width: 20px;
+      height: 20px;
     }
     .store-page{
       padding: 32px 5%;

@@ -50,7 +50,12 @@ function App() {
   const resetToken = initialQuery.get("resetToken");
   const oauthResult = initialQuery.get("oauth");
   const oauthError = initialQuery.get("oauthError");
-  const [view, setView] = useState(() => resetToken || oauthResult || oauthError ? "account" : "shop");
+  const [view, setView] = useState(() => {
+    if (window.location.pathname.replace(/\/+$/, "") === "/admin") {
+      return "admin";
+    }
+    return resetToken || oauthResult || oauthError ? "account" : "shop";
+  });
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -297,6 +302,9 @@ function App() {
   }
 
   function showShop() {
+    if (window.location.pathname.replace(/\/+$/, "") === "/admin") {
+      window.history.replaceState({}, "", "/");
+    }
     setView("shop");
   }
 
@@ -307,13 +315,15 @@ function App() {
 
   return (
     <div id="top">
-      <Navbar
-        cartItemCount={cartItemCount}
-        onNavigate={showShop}
-        onCartClick={() => setView("cart")}
-        onAdminClick={() => setView("admin")}
-        onAccountClick={() => setView("account")}
-      />
+      {view !== "admin" && (
+        <Navbar
+          cartItemCount={cartItemCount}
+          isAuthenticated={Boolean(account)}
+          onNavigate={showShop}
+          onCartClick={() => setView("cart")}
+          onAccountClick={() => setView("account")}
+        />
+      )}
       {cartNotification && (
         <div className="cart-notification" role="status" aria-live="polite">
           {cartNotification}
