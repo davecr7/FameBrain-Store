@@ -91,7 +91,7 @@ describe("customer and product input", () => {
       color: "Brown",
       material: "Full-grain leather",
       stockQuantity: 3,
-      image: "data:image/png;base64,aGVsbG8=",
+      image: "data:image/png;base64,iVBORw0KGgo=",
     };
 
     expect(readProductInput(product).image).toBe(product.image);
@@ -99,9 +99,34 @@ describe("customer and product input", () => {
       .toThrow("Image must be a local /images/ path");
     expect(() => readProductInput({ ...product, image: "data:image/png;base64,a" }))
       .toThrow("Image must be a local /images/ path");
+    expect(() => readProductInput({ ...product, image: "data:image/png;base64,aGVsbG8=" }))
+      .toThrow("Image must be a local /images/ path");
+    expect(() => readProductInput({ ...product, image: "data:image/jpeg;base64,iVBORw0KGgo=" }))
+      .toThrow("Image must be a local /images/ path");
     const oversizedImage = `data:image/png;base64,${Buffer.alloc(2 * 1024 * 1024 + 1).toString("base64")}`;
     expect(() => readProductInput({ ...product, image: oversizedImage }))
       .toThrow("Image must be a local /images/ path");
+  });
+
+  it("accepts uploaded JPEG and WebP data only when their signatures match", () => {
+    const product = {
+      name: "Leather bag",
+      price: 25000,
+      category: "Accessories",
+      size: "One size",
+      color: "Brown",
+      material: "Full-grain leather",
+      stockQuantity: 3,
+    };
+    const uploads = [
+      ["image/jpeg", Buffer.from("ffd8ff", "hex")],
+      ["image/webp", Buffer.from("524946460000000057454250", "hex")],
+    ];
+
+    for (const [contentType, data] of uploads) {
+      const image = `data:${contentType};base64,${data.toString("base64")}`;
+      expect(readProductInput({ ...product, image }).image).toBe(image);
+    }
   });
 });
 

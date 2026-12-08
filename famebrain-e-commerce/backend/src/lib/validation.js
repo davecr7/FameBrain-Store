@@ -15,6 +15,21 @@ export class HttpError extends Error {
   }
 }
 
+function imageHasMatchingSignature(contentType, data) {
+  if (contentType === "image/jpeg") {
+    return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  }
+  if (contentType === "image/png") {
+    return data.length >= 8 && data.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
+  }
+  if (contentType === "image/webp") {
+    return data.length >= 12 &&
+      data.toString("ascii", 0, 4) === "RIFF" &&
+      data.toString("ascii", 8, 12) === "WEBP";
+  }
+  return false;
+}
+
 export function readProductInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new HttpError(400, "Product details are required.");
@@ -68,7 +83,8 @@ export function readProductInput(input) {
   const uploadedImageData = dataImageMatch ? Buffer.from(dataImageMatch[2], "base64") : null;
   const imageIsUploaded = Boolean(uploadedImageData?.length) &&
     uploadedImageData.length <= 2 * 1024 * 1024 &&
-    uploadedImageData.toString("base64") === dataImageMatch[2];
+    uploadedImageData.toString("base64") === dataImageMatch[2] &&
+    imageHasMatchingSignature(dataImageMatch[1], uploadedImageData);
   const imageIsReference = (imageIsLocal || imageIsHttps) && normalized.image.length <= 500;
   if (!normalized.image || (!imageIsReference && !imageIsUploaded)) {
     throw new HttpError(400, "Image must be a local /images/ path, an HTTPS URL, or an uploaded JPEG, PNG, or WebP under 2 MB.");
